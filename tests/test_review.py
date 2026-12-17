@@ -75,3 +75,11 @@ def test_old_phrases_are_still_found(monkeypatch, tmp_path):
     for n in range(60):
         t.teach(f"filler number {n}", f"numer {n}")
     assert "Woda się gotuje" in t._examples("Polish", "is the kettle ready?")
+
+
+def test_a_lesson_stays_out_of_messages_that_only_share_everyday_words(monkeypatch, tmp_path):
+    monkeypatch.setattr(t, "PHRASES", tmp_path / "p.md")
+    t.teach("Yeah, we'll be at home tomorrow", "No, jutro będziemy w domu")
+    t.teach("No, we won't be here tomorrow", "Nie, jutro nas nie ma")
+    assert t._known("No nie wiem, zobaczymy jutro") == ""
+    assert "Yeah, we'll be at home" in t._known("No, jutro będziemy w domu!")

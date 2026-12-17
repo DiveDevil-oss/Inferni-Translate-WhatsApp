@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 import os
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from pathlib import Path
 
 import httpx
@@ -86,14 +86,32 @@ def _best(pairs: list[tuple[str, str]], text: str, side: int, limit: int) -> lis
     return [pair for _, pair in ranked[:limit]]
 
 
+def _match(message: list[str], phrase: list[str]) -> float:
+    """How much of a taught phrase is in the message, 0 to 1. Short phrases must be there word for word, or a
+    lesson leaks into messages that only share a word with it."""
+    n = len(phrase)
+    if any(message[i:i + n] == phrase for i in range(len(message) - n + 1)):
+        return 1.0 if n else 0.0
+    return len(set(phrase) & set(message)) / len(set(phrase)) if n > 3 else 0.0
+
+
 def _known(text: str) -> str:
-    """Taught phrases that look like this incoming message, in any language."""
-    want = _words(text)
-    pairs = [p for lang in LANGUAGES for p in phrases(lang) if want & _words(p[1])]
-    if not pairs:
+    """Taught phrases that are (mostly) in this incoming message, in any language. One shared word is enough when it is
+    a longer one that only that phrase has (bańki), not an everyday one (jutro)."""
+    message = re.findall(r"\w+", text.lower())
+    found = []
+    for lang in LANGUAGES:
+        pairs = [(en, other, re.findall(r"\w+", other.lower())) for en, other in phrases(lang)]
+        seen = Counter(w for _, _, words in pairs for w in set(words))
+        for en, other, words in pairs:
+            score = _match(message, words)
+            if score >= 0.6 or any(len(w) > 4 and seen[w] == 1 for w in set(words) & set(message)):
+                found.append((score, f'In {lang}, "{other}" means "{en}".'))
+    if not found:
         return ""
-    return ("\nYou learned these from the family before (what they say => what it means):\n"
-            + "\n".join(f"{b} => {a}" for a, b in _best(pairs, text, 1, 8)) + "\n")
+    found.reverse()  # newest first when the match is as good
+    found.sort(key=lambda p: p[0], reverse=True)
+    return "\nYou learned this from the family before:\n" + "\n".join(line for _, line in found[:8]) + "\n"
 
 
 def _examples(lang: str = "Polish", text: str = "") -> str:
