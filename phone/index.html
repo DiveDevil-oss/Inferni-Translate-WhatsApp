@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="manifest" href="/phone/manifest.json"><link rel="apple-touch-icon" href="/phone/icon-192.png">
+<title>Inferni Translator</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0b0b; color: #eee; font: 16px/1.45 system-ui, sans-serif; padding: 14px 14px 40px; }
+  h1 { font-size: 15px; letter-spacing: 3px; color: #e8631c; margin: 6px 0 14px; }
+  .card { background: #141414; border: 1px solid #2a1a12; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .label { color: #e8631c; font-size: 13px; letter-spacing: .5px; margin-bottom: 6px; }
+  textarea { width: 100%; box-sizing: border-box; background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 12px;
+    padding: 10px 12px; font: inherit; min-height: 84px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button, .btn { flex: 1; min-height: 46px; border-radius: 23px; border: 1px solid #3a3a3a; background: #1f1f1f; color: #eee;
+    font: 600 15px system-ui; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+  .main { background: #c7520f; border-color: #c7520f; color: #fff; }
+  .green { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
+  select { background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 12px; padding: 10px; font: inherit; flex: 1; }
+  .out { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #e8631c; background: rgba(232,99,28,.07); border-radius: 8px;
+    white-space: pre-wrap; display: none; }
+  .out.show { display: block; }
+  .muted { color: #9a9a9a; font-size: 13px; margin-top: 6px; }
+  .big { font-size: 17px; }
+</style></head><body>
+<h1>INFERNI TRANSLATOR</h1>
+
+<div class="card">
+  <div class="label">THEIR MESSAGE</div>
+  <textarea id="theirs" placeholder="Paste a message, or share it here from WhatsApp"></textarea>
+  <div class="row"><button class="main" id="readBtn">Show in English</button><button id="pasteBtn">Paste</button></div>
+  <div class="out big" id="english"></div>
+</div>
+
+<div class="card">
+  <div class="label">YOUR REPLY</div>
+  <textarea id="mine" placeholder="Write in English"></textarea>
+  <div class="row">
+    <select id="lang"></select>
+    <select id="style"><option value="family">Casual</option><option value="polite">Polite</option></select>
+  </div>
+  <div class="row"><button class="main" id="replyBtn">Translate</button></div>
+  <div class="out" id="reply"><div class="big" id="replyText"></div><div class="muted" id="replyBack"></div>
+    <div class="row"><a class="btn green" id="waBtn" href="#">Send in WhatsApp</a><button id="copyBtn">Copy</button></div>
+    <div class="muted">Send in WhatsApp opens WhatsApp with your message ready: pick the chat and tap send.</div>
+  </div>
+</div>
+<div class="muted" id="status"></div>
+
+<script>
+const LANGS = [["Polish","PL"],["German","DE"],["Swedish","SV"],["Dutch","NL"],["Flemish","BE-NL"],["Belgian French","BE-FR"],["Romanian","RO"]];
+const $ = id => document.getElementById(id);
+for (const [n, c] of LANGS) $("lang").append(new Option(`${c}  ${n}`, n));
+$("lang").value = localStorage.lang || "Polish";
+$("style").value = localStorage.style || "family";
+$("lang").onchange = () => localStorage.lang = $("lang").value;
+$("style").onchange = () => localStorage.style = $("style").value;
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    return r.ok ? r.json() : null;
+  } catch { return null; }
+}
+function show(el, text) { el.textContent = text; el.classList.add("show"); }
+
+$("readBtn").onclick = async () => {
+  const text = $("theirs").value.trim(); if (!text) return;
+  show($("english"), "Translating…");
+  const r = await post("/incoming", {text});
+  if (!r) return show($("english"), "I can't reach your PC. Is Start Translator.bat running and Tailscale on?");
+  show($("english"), r.resting ? "The local AI is resting. Try again in a moment." :
+                     r.skip ? "That one is already in English." : r.english);
+};
+$("pasteBtn").onclick = async () => {
+  try { $("theirs").value = await navigator.clipboard.readText(); $("readBtn").click(); } catch { $("theirs").focus(); }
+};
+$("replyBtn").onclick = async () => {
+  const text = $("mine").value.trim(); if (!text) return;
+  $("reply").classList.add("show"); $("replyText").textContent = "Writing it the way they would say it…"; $("replyBack").textContent = "";
+  const r = await post("/reply", {text, lang: $("lang").value, style: $("style").value});
+  if (!r || !r.text) { $("replyText").textContent = r ? "The local AI is resting. Try again in a moment." : "I can't reach your PC."; return; }
+  $("replyText").textContent = r.text;
+  $("replyBack").textContent = "In English this says: " + (r.back || text);
+  $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(r.text);
+};
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("replyText").textContent); $("copyBtn").textContent = "Copied"; setTimeout(() => $("copyBtn").textContent = "Copy", 1500); } catch {}
+};
+
+// Shared from WhatsApp (Android): the message arrives in the address, so translate it straight away.
+const q = new URLSearchParams(location.search);
+const shared = [q.get("text"), q.get("title")].filter(Boolean).join("\n").trim();
+if (shared) { $("theirs").value = shared; history.replaceState(null, "", "/phone"); $("readBtn").click(); }
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+fetch("/health").then(r => r.json()).then(h => { $("status").textContent = h.ai ? "Connected to your PC. Gemma is ready." : "Connected, but Gemma is not running."; })
+  .catch(() => { $("status").textContent = "Not connected to your PC."; });
+</script>
+</body></html>

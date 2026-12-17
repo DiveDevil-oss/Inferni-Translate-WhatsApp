@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Check translations</title>
+<style>
+body{background:#0b0b0b;color:#eee;font:16px/1.45 system-ui;margin:24px}
+h2{color:#e8631c;margin:0 0 4px} .muted{color:#aaa}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;margin-top:16px}
+@media(max-width:440px){#list{grid-template-columns:1fr}body{margin:14px}}
+.card{background:#141414;border:1px solid #3a2418;border-radius:14px;padding:14px}
+.label{color:#e8631c;font-size:13px;margin-top:8px}
+textarea{width:100%;box-sizing:border-box;background:#1c1c1c;color:#eee;border:1px solid #444;border-radius:10px;padding:8px;font:inherit}
+button{background:#1f1f1f;color:#eee;border:1px solid #555;border-radius:20px;padding:9px 16px;font:600 15px system-ui;margin:10px 8px 0 0;cursor:pointer}
+button.main{background:#b8460c;border-color:#b8460c} button:disabled{opacity:.5}
+</style>
+<h2>Check translations</h2><div class="muted" id="sum">Loading…</div><button id="scan">Check now</button><div id="list"></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+async function show() {
+  const s = await (await fetch("/review/state")).json();
+  $("sum").textContent = `${s.flagged.length} to look at · ${s.good} fine · ${s.waiting} not checked yet`;
+  $("scan").disabled = !s.waiting;
+  $("list").replaceChildren(...s.flagged.map(card));
+}
+function card(i) {
+  const c = el("div", "card"), put = (a, b) => b && c.append(el("div", "label", a), el("div", null, b));
+  put(i.kind === "in" ? `They wrote (${i.lang})` : "You wrote", i.source);
+  put(i.kind === "in" ? "I showed you" : `I sent (${i.lang})`, i.result);
+  if (i.kind === "out") put("Which means", i.back);
+  put("What may be wrong", i.problem);
+  c.append(el("div", "label", "Better (you can change it)"));
+  const box = el("textarea"); box.rows = 2; box.value = i.better; c.append(box);
+  const note = el("div", "muted");
+  const go = learn => async () => {
+    const r = await post("/review/answer", {id: i.id, learn, better: box.value});
+    if (r.ok) show(); else note.textContent = "I could not save that.";
+  };
+  const a = el("button", "main", "Learn this"), b = el("button", null, "It was fine");
+  a.onclick = go(true); b.onclick = go(false);
+  c.append(a, b, note); return c;
+}
+$("scan").onclick = async () => {
+  $("scan").disabled = true; $("scan").textContent = "Checking…";
+  const r = await (await post("/review/scan")).json();
+  $("scan").textContent = "Check now"; await show();
+  if (!r.checked) $("sum").textContent += " · the local AI is resting";
+};
+show();
+</script></html>

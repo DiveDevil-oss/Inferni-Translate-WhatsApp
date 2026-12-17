@@ -1,0 +1,17 @@
+# Changelog
+
+The newest version is at the top. The number is the extension's version (`extension/manifest.json`) and is a git tag.
+
+## 0.14.0 (2026-12-17)
+
+- Ready to share: no personal names in the code; your own name is an optional setting (`YOUR_NAME`)
+- README for new users: what to install, every setting, how to build the Android app
+- The Android app builds without the author's signing key
+- MIT licence
+
+## 0.13.1 (2026-12-16)
+
+- Uses the same model size as Token Saver, so Ollama does not reload and hang
+- Skips link-only messages; Polish "No" is read as yeah; keeps names
+- Never sends to another chat and never sends untranslated English
+- Checks translations with the local AI; no longer skips German and Dutch

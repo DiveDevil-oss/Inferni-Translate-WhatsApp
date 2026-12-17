@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+data/cache.json
+data/server.log
+data/server-errors.log
+data/launch.log
+data/review.json
+data/review.tmp
+
+# Local only
+*.log
+# App signing key: never commit
+android/keystore/
+*.jks
+# Built app
+*.apk

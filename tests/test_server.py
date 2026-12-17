@@ -1,0 +1,133 @@
+import asyncio
+
+from fastapi.testclient import TestClient
+
+from server import app as appmod
+from server import translate as t
+
+client = TestClient(appmod.app)
+
+
+def fake(answers):
+    async def _ask(prompt, as_json=False, model=None):
+        for key, val in answers:
+            if key in prompt:
+                return val
+        return None
+    return _ask
+
+
+def test_polish_comes_in_as_english(monkeypatch):
+    t._cache.clear()
+    monkeypatch.setattr(t, "_ask", fake([("British English", '{"language": "Polish", "english": "Hi Alex"}')]))
+    r = client.post("/incoming", json={"text": "Cześć Alex"}).json()
+    assert r == {"language": "Polish", "english": "Hi Alex", "skip": False}
+
+
+def test_english_is_left_alone(monkeypatch):
+    t._cache.clear()
+    monkeypatch.setattr(t, "_ask", fake([("British English", '{"language": "English", "english": "See you soon"}')]))
+    assert client.post("/incoming", json={"text": "See you soon"}).json()["skip"] is True
+
+
+def test_reply_has_back_translation(monkeypatch):
+    t._cache.clear()
+    monkeypatch.setattr(t, "_ask", fake([("native Polish", "Dzięki!"), ("into natural", "Thanks")]))
+    r = client.post("/reply", json={"text": "Thank you", "style": "family"}).json()
+    assert r == {"text": "Dzięki!", "back": "Thanks"}
+
+
+def test_ai_off_is_gentle(monkeypatch):
+    t._cache.clear()
+    monkeypatch.setattr(t, "_ask", fake([]))
+    assert client.post("/reply", json={"text": "Hi"}).json()["resting"] is True
+
+
+def test_teach_is_used_next_time(monkeypatch, tmp_path):
+    monkeypatch.setattr(t, "PHRASES", tmp_path / "p.md")
+    assert client.post("/teach", json={"en": "Can we bring anything?", "other": "Przywieźć coś?"}).json() == {"phrases": 1}
+    assert "Przywieźć coś?" in t._examples()
+    assert client.post("/teach", json={"en": "a => b", "other": "x"}).status_code == 400
+
+
+def test_emoji_only_goes_as_it_is(monkeypatch):
+    t._cache.clear()
+    monkeypatch.setattr(t, "_ask", fake([("native", "Cześć! 🙂 Co u Was słychać?")]))
+    assert client.post("/reply", json={"text": "🙂"}).json() == {"text": "🙂", "back": "🙂"}
+    assert client.post("/reply", json={"text": "https://x.com/a 👍"}).json()["text"] == "https://x.com/a 👍"
+
+
+def test_phone_page_and_files():
+    assert "INFERNI TRANSLATOR" in client.get("/phone").text
+    assert client.get("/phone/manifest.json").json()["share_target"]["action"] == "/phone"
+    assert client.get("/phone/../server/app.py").status_code == 404
+    assert client.get("/sw.js").status_code == 200
+
+
+def test_short_names_are_not_invented(monkeypatch):
+    t._cache.clear()
+    answers = iter(["Mamy już Mak's, mama tam jest 🍕", "Mak's", "Mak's"])
+    async def fake_ask(prompt, as_json=False, model=None):
+        return next(answers)
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    assert client.post("/reply", json={"text": "mak's"}).json()["text"] == "Mak's"
+
+
+def test_added_emoji_removed():
+    assert t._no_new_emoji("see you 🙂", "do zobaczenia 🙂 🍕") == "do zobaczenia 🙂"
+
+
+def test_one_word_stays_short():
+    assert t._too_long("mak's", "Mamy już mak!")
+    assert not t._too_long("thanks", "Dzięki!")
+
+
+def test_context_reaches_the_prompt(monkeypatch):
+    t._cache.clear()
+    seen = []
+    async def fake_ask(prompt, as_json=False, model=None):
+        seen.append(prompt)
+        return "Dzięki"
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    client.post("/reply", json={"text": "thanks", "context": [{"mine": False, "text": "Maks przyjechał"}]})
+    assert "Them: Maks przyjechał" in seen[0]
+
+
+def test_suggestions_and_summary(monkeypatch):
+    async def fake_ask(prompt, as_json=False, model=None):
+        if as_json:
+            return '{"replies": [{"en": "Sounds good", "text": "Brzmi super"}, {"en": "When?", "text": "Kiedy?"}]}'
+        return "- They asked when you are coming"
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    ctx = [{"mine": False, "text": "Kiedy przyjeżdżacie?"}]
+    assert client.post("/suggest", json={"context": ctx}).json()["replies"][1] == {"en": "When?", "text": "Kiedy?"}
+    assert "coming" in client.post("/summary", json={"context": ctx}).json()["summary"]
+    assert client.post("/suggest", json={"context": []}).json() == {"replies": []}
+
+
+def test_incoming_link_is_not_sent_to_the_ai(monkeypatch):
+    """A message that is only a link made the AI invent a whole message."""
+    asked = []
+
+    async def fake_ask(prompt, as_json=False, model=None):
+        asked.append(prompt)
+
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    t._cache.clear()
+    assert client.post("/incoming", json={"text": "https://example.com/abc 😂"}).json()["skip"] is True
+    assert asked == []
+
+
+def test_polish_no_hint_only_when_it_starts_with_no(monkeypatch):
+    """'No' means yeah in Polish. Saying so every time turned 'Nie' into yeah."""
+    asked = []
+
+    async def fake_ask(prompt, as_json=False, model=None):
+        asked.append(prompt)
+        return '{"language": "Polish", "english": "x"}'
+
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    t._cache.clear()
+    for text in ("No, jutro", "Nie, jutro", "Nowy dom"):
+        client.post("/incoming", json={"text": text})
+    assert ["means 'Yeah'" in p for p in asked] == [True, False, False]

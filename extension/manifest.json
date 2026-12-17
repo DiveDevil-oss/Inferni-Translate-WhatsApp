@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Inferni Translator",
+  "version": "0.14.0",
+  "description": "Read WhatsApp messages in English and reply naturally in Polish, German, Swedish, Dutch, Flemish, Belgian French or Romanian. Uses the local AI on this PC.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:8778/*",
+    "http://127.0.0.1:8778/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Inferni Translator"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "panel.css"
+      ],
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ]
+    }
+  ]
+}

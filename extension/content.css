@@ -1,0 +1,32 @@
+.inferni-en {
+  margin-top: 4px; padding: 4px 8px; border-left: 2px solid #e8631c; border-radius: 4px;
+  background: rgba(232, 99, 28, .08); color: inherit; font-size: 13.5px; line-height: 1.35;
+  white-space: pre-wrap; opacity: .92;
+}
+.inferni-en.wait { opacity: .5; font-style: italic; }
+#inferni-btn {
+  position: fixed; right: 88px; bottom: 74px; z-index: 9999; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid #e8631c; background: #1a0d06; color: #ffb37a; font: 600 14px system-ui; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0,0,0,.4);
+}
+#inferni-btn:hover { background: #2a140a; }
+#inferni-panel {
+  position: fixed; right: 88px; bottom: 126px; z-index: 9999; width: 380px; max-height: 70vh; overflow: auto;
+  background: #111; color: #eee; border: 1px solid #3a2116; border-radius: 14px; padding: 14px;
+  font: 14px/1.4 system-ui; box-shadow: 0 8px 30px rgba(0,0,0,.5);
+}
+#inferni-panel h4 { margin: 0 0 6px; color: #e8631c; font-size: 14px; letter-spacing: .5px; }
+#inferni-panel .muted { color: #9a9a9a; font-size: 12.5px; }
+#inferni-panel .pl { font-size: 15.5px; margin: 8px 0 4px; white-space: pre-wrap; }
+#inferni-panel .back { color: #bbb; font-size: 13px; white-space: pre-wrap; }
+#inferni-panel textarea, #inferni-panel input {
+  width: 100%; box-sizing: border-box; background: #1b1b1b; color: #eee; border: 1px solid #333;
+  border-radius: 8px; padding: 7px 9px; font: inherit; margin: 4px 0;
+}
+#inferni-panel .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#inferni-panel button {
+  background: #1f1f1f; color: #eee; border: 1px solid #3a3a3a; border-radius: 16px; padding: 5px 12px;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+#inferni-panel button.main { background: #c7520f; border-color: #c7520f; color: #fff; }
+#inferni-panel button.on { border-color: #e8631c; color: #ffb37a; }

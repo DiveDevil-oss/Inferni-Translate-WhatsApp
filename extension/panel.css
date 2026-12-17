@@ -1,0 +1,33 @@
+:host { all: initial; }
+.layer, .dock { font: 14px/1.4 system-ui, sans-serif; color: #eee; }
+.tr { position: fixed; pointer-events: auto; padding: 4px 9px; border-radius: 8px; border-left: 2px solid #e8631c;
+  background: rgba(20, 12, 8, .92); color: #f3e6dc; font-size: 13.5px; line-height: 1.35; white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35); user-select: text; }
+.tr.wait { opacity: .55; font-style: italic; }
+.dock { position: fixed; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
+.btns { display: flex; gap: 6px; pointer-events: auto; }
+button { pointer-events: auto; background: #1f1f1f; color: #eee; border: 1px solid #3a3a3a; border-radius: 16px;
+  padding: 5px 12px; font: 13px system-ui; cursor: pointer; }
+.t { width: 34px; height: 34px; border-radius: 50%; padding: 0; font: 700 16px system-ui; background: #1a1a1a; color: #888; border-color: #444; }
+.t.on { background: #c7520f; border-color: #e8631c; color: #fff; }
+.lang { height: 34px; border-radius: 17px; background: #1a0d06; border-color: #e8631c; color: #ffb37a; font-weight: 600; }
+.card { pointer-events: auto; width: 320px; background: #111; border: 1px solid #3a2116; border-radius: 12px; padding: 10px 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.muted { color: #aaa; font-size: 12.5px; }
+.pl { font-size: 15px; margin: 6px 0 2px; white-space: pre-wrap; user-select: text; }
+.back { color: #bbb; font-size: 12.5px; white-space: pre-wrap; }
+.row { display: flex; gap: 6px; margin-top: 8px; }
+button.main { background: #c7520f; border-color: #c7520f; color: #fff; }
+textarea { width: 100%; box-sizing: border-box; background: #1b1b1b; color: #eee; border: 1px solid #333; border-radius: 8px;
+  padding: 6px 8px; font: inherit; margin: 4px 0; }
+.tr { font-size: 13px; }
+.tr.mine { border-left: none; border-right: 2px solid #4fae7d; background: rgba(8, 24, 16, .92); color: #dcefe4; text-align: right; }
+.tr { transition: opacity .15s; }
+.tr:hover { opacity: .1; }
+.menu { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; background: #111; border: 1px solid #3a2116;
+  border-radius: 12px; padding: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.menu button { text-align: left; }
+.chip.on { border-color: #e8631c; color: #ffb37a; }
+.idea { display: block; width: 100%; text-align: left; margin-top: 8px; border-radius: 10px; padding: 8px 10px; }
+.idea:hover { border-color: #e8631c; }
+.idea .pl { margin: 0 0 2px; }
