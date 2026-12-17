@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Inferni Translator",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "Read WhatsApp messages in English and reply naturally in Polish, German, Swedish, Dutch, Flemish, Belgian French or Romanian. Uses the local AI on this PC.",
   "icons": {
     "16": "icons/icon16.png",

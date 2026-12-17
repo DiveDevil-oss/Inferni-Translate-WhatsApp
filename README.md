@@ -72,7 +72,7 @@ Right-click the tray icon → **Check translations** (or open http://localhost:8
 | `FAMILY_LANGUAGE` | The language you reply in until you pick another one (`Polish`). |
 | `OLLAMA_MODEL`, `REPLY_MODEL` | The local AI for reading and for replies (`gemma4:12b`). |
 | `OLLAMA_URL` | Where Ollama runs (`http://localhost:11434`). |
-| `OLLAMA_NUM_CTX` | How much text the AI keeps in mind (32768). Lower it, for example to 8192, if your graphics card runs out of memory. |
+| `OLLAMA_NUM_CTX` | How much text the AI keeps in mind (32768). Lower it, for example to 8192, if your graphics card runs out of memory. If another program already loaded the model with 8192 or more, that size is used. |
 | `TRANSLATOR_PORT` | Leave it at 8778: the extension expects that. |
 
 ## Tests

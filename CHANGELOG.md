@@ -2,6 +2,10 @@
 
 The newest version is at the top. The number is the extension's version (`extension/manifest.json`) and is a git tag.
 
+## 0.14.1 (2026-12-17)
+
+- Uses the size the AI model is already loaded with, so sharing it with another program does not make it reload
+
 ## 0.14.0 (2026-12-17)
 
 - Ready to share: no personal names in the code; your own name is an optional setting (`YOUR_NAME`)

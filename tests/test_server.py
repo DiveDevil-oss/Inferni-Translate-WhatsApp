@@ -1,5 +1,8 @@
 import asyncio
+import json
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from server import app as appmod
@@ -15,6 +18,28 @@ def fake(answers):
                 return val
         return None
     return _ask
+
+
+@pytest.mark.parametrize("loaded, asked", [
+    ([], t.NUM_CTX),                                                        # nothing loaded: our own size
+    ([{"name": t.MODEL, "context_length": t.ENOUGH}], t.ENOUGH),            # loaded and big enough: leave it
+    ([{"name": t.MODEL, "context_length": t.ENOUGH - 1}], t.NUM_CTX),       # too small for a long chat
+    ([{"name": "another:1b", "context_length": t.ENOUGH}], t.NUM_CTX),      # another model does not count
+    (None, t.NUM_CTX),                                                      # an answer we don't understand
+])
+def test_uses_the_size_that_is_loaded(monkeypatch, loaded, asked):
+    sizes = []
+
+    def ollama(request):
+        if request.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": loaded}) if loaded is not None else httpx.Response(200, text="?")
+        sizes.append(json.loads(request.content)["options"]["num_ctx"])
+        return httpx.Response(200, json={"response": "ok"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(t.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(ollama), **kw))
+    assert asyncio.run(t._ask("hi")) == "ok"
+    assert sizes == [asked]
 
 
 def test_polish_comes_in_as_english(monkeypatch):

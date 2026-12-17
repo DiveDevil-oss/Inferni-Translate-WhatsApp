@@ -18,6 +18,7 @@ MODEL = os.getenv("OLLAMA_MODEL", "gemma4:12b")
 REPLY_MODEL = os.getenv("REPLY_MODEL") or MODEL  # inferni-speaker once built
 # Same size as Inferni Token Saver (context_tokens): with two sizes Ollama must reload the model, and it got stuck.
 NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX") or 32768)
+ENOUGH = min(8192, NUM_CTX)  # the longest prompt (a catch-up of 40 messages) fits in this
 LANG = os.getenv("FAMILY_LANGUAGE", "Polish")
 PHRASES = ROOT / "data" / "polish-phrases.md"
 NAME = os.getenv("YOUR_NAME", "").strip()  # optional: lets the AI recognise your name
@@ -103,14 +104,25 @@ def _examples(lang: str = "Polish", text: str = "") -> str:
             + "\n".join(f"{a} => {b}" for a, b in ex) + "\n")
 
 
+async def _context_size(client: httpx.AsyncClient, model: str) -> int:
+    """The size the model is already loaded with, if that is enough. Another size makes Ollama load it all over again."""
+    try:
+        loaded = (await client.get(f"{OLLAMA_URL}/api/ps")).json().get("models") or []
+        size = max([m.get("context_length") or 0 for m in loaded if m.get("name") in (model, f"{model}:latest")], default=0)
+        return size if size >= ENOUGH else NUM_CTX
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return NUM_CTX
+
+
 async def _ask(prompt: str, as_json: bool = False, model: str | None = None) -> str | None:
     """One answer from Ollama. Thinking is switched off: it made every message take 30 seconds or more."""
     body = {"model": model or MODEL, "prompt": prompt, "stream": False, "keep_alive": "30m", "think": False,
-            "options": {"temperature": 0.3, "num_ctx": NUM_CTX}}
+            "options": {"temperature": 0.3}}
     if as_json:
         body["format"] = "json"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=2.0)) as client:
+            body["options"]["num_ctx"] = await _context_size(client, body["model"])
             r = await client.post(f"{OLLAMA_URL}/api/generate", json=body)
             if r.status_code == 400 and "think" in r.text:  # a model without a thinking switch
                 body.pop("think")
