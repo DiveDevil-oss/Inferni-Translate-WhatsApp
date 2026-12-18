@@ -169,7 +169,8 @@ def _context(ctx) -> str:
 TEXTING = {  # how people really type, so the AI reads it right
     "Polish": "Polish texters often skip accents (sa = są, zle = źle), make typos (vo = co, ze = że) and use "
               "slang: drzeć się = to scream or shout (drę się = I scream), bańki = cupping therapy cups, "
-              "spoko = no worries, nara = see you, xD or 😂 = laughing, kochanie = darling.",
+              "spoko = no worries, nara = see you, xD or 😂 = laughing, kochanie = darling, i tak = anyway, "
+              "siedzieć nad czymś = to be working on something.",
     "Romanian": "Romanian texters skip accents and put Romanian endings on English words "
                 "(pcurile = the PCs, site-ul = the website).",
 }
@@ -198,6 +199,9 @@ async def to_english(text: str, ctx=None) -> dict:
     hint = " ".join(TEXTING.values())
     if re.match(r"no\b", text, re.I):  # only then: said every time, it turned Nie into Yeah
         hint += " If this message is Polish, the 'No' it starts with is not English: it means 'Yeah' or 'Well'."
+    if re.search(r"\b(själv|så)\b", text, re.I):  # only then: said every time, it made Polish messages vaguer
+        hint += (" In Swedish, själv in a question back means 'you' (hur är det själv? = how about you?), and 'så' "
+                 "before a verb often means 'and' or 'then' (så lagar jag maten = and I'll cook).")
     prompt = (f"You translate chat messages from family and friends for {WHO}, who only speaks English. "
               "Work in two steps. First, read the message as a native speaker would and write it out in correct, "
               "standard spelling (fix typos, missing accents and slang). Then translate exactly what it means into "

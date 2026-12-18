@@ -156,3 +156,20 @@ def test_polish_no_hint_only_when_it_starts_with_no(monkeypatch):
     for text in ("No, jutro", "Nie, jutro", "Nowy dom"):
         client.post("/incoming", json={"text": text})
     assert ["means 'Yeah'" in p for p in asked] == [True, False, False]
+
+
+def test_prompts_have_the_language_hints_and_no_open_gaps(monkeypatch):
+    """The hints about idioms reach the AI, and no {name} is left unfilled."""
+    asked = []
+
+    async def fake_ask(prompt, as_json=False, model=None):
+        asked.append(prompt)
+        return '{"language": "Swedish", "english": "x", "text": "x"}'
+
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    t._cache.clear()
+    client.post("/incoming", json={"text": "Allt bra, själv då?"})
+    client.post("/reply", json={"text": "the kids will love it", "lang": "Swedish"})
+    client.post("/incoming", json={"text": "Dobra, to jutro"})
+    assert ["how about you?" in p for p in (asked[0], asked[-1])] == [True, False]
+    assert not any("{tips}" in p or "{native}" in p for p in asked)
