@@ -2,6 +2,11 @@
 
 The newest version is at the top. The number is the extension's version (`extension/manifest.json`) and is a git tag.
 
+## 0.15.0 (2026-12-18)
+- Inferni Discord Translator on another PC can use this PC's AI through the translator (`/ai`). Only questions to the
+  translator's own model get through.
+- Hints for Polish 'i tak' and 'siedziec nad', and for Swedish 'sjalv' and 'sa' when they are in the message.
+
 ## 0.14.2 (2026-12-17)
 
 - A taught phrase is only used for messages that really contain it, not for every message that shares a word

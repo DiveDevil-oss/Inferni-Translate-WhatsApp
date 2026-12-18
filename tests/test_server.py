@@ -173,3 +173,21 @@ def test_prompts_have_the_language_hints_and_no_open_gaps(monkeypatch):
     client.post("/incoming", json={"text": "Dobra, to jutro"})
     assert ["how about you?" in p for p in (asked[0], asked[-1])] == [True, False]
     assert not any("{tips}" in p or "{native}" in p for p in asked)
+
+
+def test_another_pc_can_only_ask_the_translators_model(monkeypatch):
+    seen = []
+
+    async def fake_ask(prompt, as_json=False, model=None, temperature=0.3):
+        seen.append((prompt, as_json, model, temperature))
+        return None if prompt == "off" else "Hello"
+
+    monkeypatch.setattr(t, "_ask", fake_ask)
+    ask = {"model": t.MODEL, "prompt": "Ciao", "format": "json", "options": {"temperature": 0.2, "num_ctx": 4096}}
+    assert client.post("/ai/api/generate", json=ask).json() == {"response": "Hello"}
+    assert seen == [("Ciao", True, t.MODEL, 0.2)]
+    assert client.post("/ai/api/generate", json={**ask, "model": "other"}).status_code == 403
+    assert client.post("/ai/api/generate", json={**ask, "prompt": "off"}).status_code == 503
+    assert client.post("/ai/api/pull", json={"model": "other"}).status_code in (404, 405)
+    assert client.request("DELETE", "/ai/api/delete", json={"model": t.MODEL}).status_code in (404, 405)
+    assert len(seen) == 2

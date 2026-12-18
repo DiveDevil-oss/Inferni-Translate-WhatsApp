@@ -132,10 +132,10 @@ async def _context_size(client: httpx.AsyncClient, model: str) -> int:
         return NUM_CTX
 
 
-async def _ask(prompt: str, as_json: bool = False, model: str | None = None) -> str | None:
+async def _ask(prompt: str, as_json: bool = False, model: str | None = None, temperature: float = 0.3) -> str | None:
     """One answer from Ollama. Thinking is switched off: it made every message take 30 seconds or more."""
     body = {"model": model or MODEL, "prompt": prompt, "stream": False, "keep_alive": "30m", "think": False,
-            "options": {"temperature": 0.3}}
+            "options": {"temperature": temperature}}
     if as_json:
         body["format"] = "json"
     try:

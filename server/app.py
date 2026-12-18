@@ -92,6 +92,34 @@ async def teach(body: Teach):
         raise HTTPException(400, str(e))
 
 
+# ---- the AI for Inferni Discord Translator on another PC -------------------------
+# Set OLLAMA_URL there to this server's address with /ai behind it. It can only ask the translator's own models a
+# question: the rest of Ollama (adding or deleting models) stays closed. Nothing is logged.
+class Ask(BaseModel):
+    model: str = Field(max_length=100)
+    prompt: str = Field(max_length=30000)
+    format: str = ""
+    options: dict = Field(default_factory=dict)
+
+
+@app.get("/ai/api/tags")
+async def ai_models():
+    h = await t.health()
+    return {"models": [{"name": h["model"]}] if h.get("installed") else []}
+
+
+@app.post("/ai/api/generate")
+async def ai_generate(body: Ask):
+    if body.model not in (t.MODEL, t.REPLY_MODEL):
+        raise HTTPException(403, "This model is not shared")
+    warmth = body.options.get("temperature")
+    warmth = min(max(float(warmth), 0.0), 1.0) if isinstance(warmth, (int, float)) else 0.3
+    answer = await t._ask(body.prompt, body.format == "json", body.model, temperature=warmth)
+    if answer is None:
+        raise HTTPException(503, "The AI did not answer")
+    return {"response": answer}
+
+
 # ---- checking translations ---------------------------------------------------
 def this_pc_only(request: Request) -> None:
     """The review page shows chat text, so it is not shared over Tailscale (Phone access.bat)."""
