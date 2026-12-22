@@ -16,3 +16,5 @@ android/keystore/
 *.jks
 # Built app
 *.apk
+# Taught phrases: private, this repo is public
+data/*-phrases.md
