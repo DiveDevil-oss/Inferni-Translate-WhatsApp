@@ -191,3 +191,13 @@ def test_another_pc_can_only_ask_the_translators_model(monkeypatch):
     assert client.post("/ai/api/pull", json={"model": "other"}).status_code in (404, 405)
     assert client.request("DELETE", "/ai/api/delete", json={"model": t.MODEL}).status_code in (404, 405)
     assert len(seen) == 2
+
+
+@pytest.mark.parametrize("typed, read", [
+    ("your so funny", "you're so funny"),
+    ("Your not late thou", "You're not late though"),
+    ("is that your car", "is that your car"),
+    ("your so-called boss, thousands of them", "your so-called boss, thousands of them"),
+])
+def test_typos_that_are_real_words(typed, read):
+    assert t._fix_typos(typed) == read

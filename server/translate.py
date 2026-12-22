@@ -181,6 +181,12 @@ def _has_words(text: str) -> bool:
     return bool(re.search(r"[^\W\d_]", re.sub(r"https?://\S+", "", text)))
 
 
+def _fix_typos(text: str) -> str:
+    """Your typos that make another real word, so the AI took them at face value ("your still the same")."""
+    text = re.sub(r"\b(you)r(?= (?:still|so|not|such)\b(?!-))", r"\1're", text, flags=re.I)
+    return re.sub(r"\b(tho)u\b", r"\1ugh", text, flags=re.I)
+
+
 def _remember(key: str, value: dict) -> dict:
     _cache[key] = value
     if len(_cache) > 2000:
@@ -249,7 +255,7 @@ async def to_family(text: str, style: str = "family", lang: str = "Polish", ctx=
               "return it exactly as they wrote it."
               + _examples(lang, text) + _context(ctx)
               + '\nAnswer as JSON: {"meaning": "what the message means, in clear English", "text": "the message to send"}'
-              + "\n\nTheir message: " + text)
+              + "\n\nTheir message: " + _fix_typos(text))
     raw = await _ask(prompt, as_json=True, model=REPLY_MODEL)
     out = None
     if raw:
