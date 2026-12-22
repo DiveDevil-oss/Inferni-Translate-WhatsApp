@@ -2,6 +2,9 @@
 
 The newest version is at the top. The number is the extension's version (`extension/manifest.json`) and is a git tag.
 
+## 0.16.0 (2026-12-22)
+- A message you already wrote in the chat's language is sent as it is. When it isn't sure, it still translates.
+
 ## 0.15.0 (2026-12-18)
 - Inferni Discord Translator on another PC can use this PC's AI through the translator (`/ai`). Only questions to the
   translator's own model get through.

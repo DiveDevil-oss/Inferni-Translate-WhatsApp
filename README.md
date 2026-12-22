@@ -43,7 +43,7 @@ In the chat's top bar there is a **T** button.
   (orange for theirs, green for yours), your messages on the right. Your own messages show the exact English
   you typed. To make room, bubbles get a little narrower while T is on (just a style, WhatsApp is unchanged). Type in WhatsApp's own box
   in English and press Enter: it goes out in natural Polish, German or Swedish, and the box is clear for the next one.
-  Shift+Enter makes a new line. A small card shows what you sent and what it means in English.
+  A message already in the chat's language is sent as it is. Shift+Enter makes a new line. A small card shows what you sent and what it means in English.
 - **Language button (PL, DE, SV, NL, BE-NL, BE-FR, RO):** click it to pick the reply language. Remembered per chat.
 - **Ideas:** three short replies that fit the chat, in English and their language. Tap one to send it.
 - **Catch up:** a calm summary of the chat in English (what was said, anything they are waiting for).

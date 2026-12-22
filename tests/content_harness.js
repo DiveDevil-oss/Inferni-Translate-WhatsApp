@@ -100,6 +100,13 @@ const CASES = {
     const w = page(); w.box.innerText = "Love you"; w.enter(); w.replies[0](null); await wait(300);
     return [w.sent, w.box.innerText];
   },
+  async only_their_language_goes_out_untouched() {
+    const left = [], asked = [];
+    for (const text of ["Będę jutro", "Ja", "Tak, wiem że to jutro", "Love you", "u comin l8r", "co-op?", "What does nie ma mean", "Ich bin heute da"]) {
+      const w = page(); w.box.innerText = text; w.enter(); (w.replies.length ? asked : left).push(text);
+    }
+    return [left, asked];
+  },
   async idea_sends_in_its_chat() {
     const w = page(); w.find("lang", "Ideas").click(); w.replies[0]({replies: [{text: "Kocham cię", en: "Love you"}]});
     await wait(20); w.find("idea", "Kocham").click(); await wait(700);

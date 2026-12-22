@@ -19,6 +19,8 @@ EXPECTED = {
     "box_holds_a_mix": [],
     "second_way_of_typing_works": [["Mum", PL]],
     "translator_off_keeps_message": [[], "Love you"],
+    "only_their_language_goes_out_untouched": [["Będę jutro", "Tak, wiem że to jutro"],
+                                               ["Ja", "Love you", "u comin l8r", "co-op?", "What does nie ma mean", "Ich bin heute da"]],
     "idea_sends_in_its_chat": [["Mum", "Kocham cię"]],
     "idea_never_goes_to_another_chat": [],
 }

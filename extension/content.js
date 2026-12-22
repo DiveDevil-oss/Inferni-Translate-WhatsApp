@@ -69,6 +69,28 @@
     return hits >= Math.max(1, Math.ceil(words * 0.25));
   }
 
+  // Your message is clearly in the chat's language already: it can go out as it is. Unsure = translate, so English never
+  // slips through. Common words without accents, and none of them are English.
+  const COMMON = Object.fromEntries(Object.entries({
+    Polish: "dzieki jest nie czesc gdzie dobra dobry dobrze siema jak prosze idziemy kiedy teraz tak sie masz ze juz bede jutro dzis dzisiaj tylko bardzo moze ty mnie ci wiem",
+    German: "ich nicht und ist wir ihr mit auf danke bitte heute nein kein keine wo wer wie bist hast schon genau gerne komm kommst kommt der das ein eine du sie es aber auch noch morgen dann ja mir dir habe kann wann uns zu gut",
+    Swedish: "tack hej jag inte och det vad kommer nu ar du vi att som en ett pa med har imorgon idag mycket ocksa ja nej",
+    Dutch: "het een zijn wij jij je niet voor naar ik bedankt goed doei hoi gaan gaat ook geen waar lekker maar heb bent ja nog wel kom komt vandaag morgen jullie mijn deze hebben",
+    French: "merci bonjour bonsoir salut je suis est une avec vous nous oui pas c'est j'ai quoi les des que qui tu moi toi mais dans sur bien aussi demain aujourd'hui tres ca le la un et",
+    Romanian: "buna multumesc este sunt unde haide acum si nu ce da sa te cu pentru mai bine maine azi foarte esti",
+  }).map(([lang, words]) => [lang, new Set(words.split(" "))]));
+  function alreadyIn(text, lang) {
+    const own = COMMON[{Flemish: "Dutch", "Belgian French": "French"}[lang] || lang];
+    const words = text.replace(/https?:\/\/\S+/g, " ").toLowerCase().replace(/’/g, "'").replace(/ł/g, "l")
+      .normalize("NFD").replace(/\p{M}/gu, "").match(/\p{L}+(?:'\p{L}+)?/gu) || [];
+    if (!own || !words.length) return false;
+    const count = known => words.filter(w => known.has(w)).length, hits = count(own);
+    const others = Math.max(...Object.values(COMMON).filter(known => known !== own).map(count));
+    const english = (words.join(" ").match(EN_WORDS) || []).filter(w => !SHARED.test(w)).length;
+    if (words.length <= 3) return !english && hits * 2 >= words.length && hits >= others;
+    return hits >= 2 && hits > english * 2 && hits * 4 >= words.length && hits > others;
+  }
+
   // What you sent through Inferni, so your own messages show your exact English.
   let sentLog = {};
   const textOf = box => { const s = box.querySelector("span.selectable-text"); return s ? (s.innerText || "").trim() : ""; };
@@ -236,6 +258,8 @@
     if (!c || !c.contains(e.target)) return;
     // Only emoji, numbers or links: nothing to translate, let WhatsApp send it as normal.
     if (!/\p{L}/u.test((c.innerText || "").replace(/https?:\/\/\S+/g, ""))) return;
+    syncChat();
+    if (!sending && alreadyIn(boxText(c), lang_())) return; // already in their language
     e.preventDefault(); e.stopImmediatePropagation();
     if (!sending && boxText(c)) translateAndSend(c, (c.innerText || "").trim());
   }, true);
