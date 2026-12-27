@@ -128,7 +128,8 @@ async def loop() -> None:
     while True:
         await asyncio.sleep(60)
         try:
-            if last_used and QUIET_SECONDS <= time.time() - last_used < WARM_SECONDS:
+            # Another program may have put its own model in the graphics card meanwhile: leave that one alone.
+            if last_used and QUIET_SECONDS <= time.time() - last_used < WARM_SECONDS and await t.awake():
                 await scan(stop_if_used=True)
         except Exception as e:  # a failed check must never stop the translator
             print("review:", type(e).__name__, e)

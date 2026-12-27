@@ -201,3 +201,24 @@ def test_another_pc_can_only_ask_the_translators_model(monkeypatch):
 ])
 def test_typos_that_are_real_words(typed, read):
     assert t._fix_typos(typed) == read
+
+
+@pytest.mark.parametrize("loaded, woken", [([], True), ([{"name": "another:1b"}], False), ([{"name": t.MODEL}], False),
+                                           (None, False)])
+def test_wake_never_pushes_another_model_out(monkeypatch, loaded, woken):
+    asked = []
+
+    def ollama(request):
+        if request.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": loaded}) if loaded is not None else httpx.Response(200, text="?")
+        asked.append(json.loads(request.content))
+        return httpx.Response(200, json={"response": ""})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(t.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(ollama), **kw))
+    assert client.post("/wake", json={}).json() == {"woken": woken}
+    assert [a["options"]["num_ctx"] for a in asked] == ([t.NUM_CTX] if woken else [])
+
+
+def test_localhost_is_not_looked_up():
+    assert "localhost" not in t.OLLAMA_URL

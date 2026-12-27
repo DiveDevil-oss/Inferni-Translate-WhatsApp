@@ -13,7 +13,9 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+# Windows tries "localhost" at an address where Ollama does not listen first: a quarter of a second for every message.
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/").replace("//localhost", "//127.0.0.1")
+TLS = httpx.create_ssl_context()  # made once: making it again for every message took a tenth of a second
 MODEL = os.getenv("OLLAMA_MODEL", "gemma4:12b")
 REPLY_MODEL = os.getenv("REPLY_MODEL") or MODEL  # inferni-speaker once built
 # Same size as Inferni Token Saver (context_tokens): with two sizes Ollama must reload the model, and it got stuck.
@@ -139,7 +141,7 @@ async def _ask(prompt: str, as_json: bool = False, model: str | None = None, tem
     if as_json:
         body["format"] = "json"
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=2.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=2.0), verify=TLS) as client:
             body["options"]["num_ctx"] = await _context_size(client, body["model"])
             r = await client.post(f"{OLLAMA_URL}/api/generate", json=body)
             if r.status_code == 400 and "think" in r.text:  # a model without a thinking switch
@@ -149,6 +151,40 @@ async def _ask(prompt: str, as_json: bool = False, model: str | None = None, tem
             return r.json().get("response", "").strip() or None
     except (httpx.HTTPError, ValueError):
         return None
+
+
+async def _loaded() -> list[str] | None:
+    """The models that are awake. None when Ollama can't be asked."""
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0), verify=TLS) as client:
+            return [m.get("name") for m in (await client.get(f"{OLLAMA_URL}/api/ps")).json().get("models") or []]
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
+
+
+async def awake() -> bool:
+    return bool({MODEL, f"{MODEL}:latest"} & set(await _loaded() or []))
+
+
+_waking = False
+
+
+async def wake() -> bool:
+    """Load the model while you are still typing, so the first message after a break does not wait for it. Only when
+    no model is loaded: another program's model is never pushed out for this."""
+    global _waking
+    if _waking or await _loaded() != []:
+        return False
+    _waking = True
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=2.0), verify=TLS) as client:
+            r = await client.post(f"{OLLAMA_URL}/api/generate", json={
+                "model": REPLY_MODEL, "keep_alive": "30m", "options": {"num_ctx": NUM_CTX}})
+            return r.status_code == 200
+    except httpx.HTTPError:
+        return False
+    finally:
+        _waking = False
 
 
 def _context(ctx) -> str:
@@ -327,7 +363,7 @@ async def summary(ctx) -> str | None:
 
 async def health() -> dict:
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0), verify=TLS) as client:
             r = await client.get(f"{OLLAMA_URL}/api/tags")
             models = [m.get("name") for m in r.json().get("models", [])]
         installed = MODEL in models or f"{MODEL}:latest" in models

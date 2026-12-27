@@ -107,6 +107,11 @@ const CASES = {
     }
     return [left, asked];
   },
+  async typing_wakes_the_ai_once() {
+    const w = page(); w.listeners.input({target: new El("search")}); const elsewhere = w.replies.length;
+    w.listeners.input({target: w.box}); w.listeners.input({target: w.box});
+    return [elsewhere, w.replies.length];
+  },
   async idea_sends_in_its_chat() {
     const w = page(); w.find("lang", "Ideas").click(); w.replies[0]({replies: [{text: "Kocham cię", en: "Love you"}]});
     await wait(20); w.find("idea", "Kocham").click(); await wait(700);

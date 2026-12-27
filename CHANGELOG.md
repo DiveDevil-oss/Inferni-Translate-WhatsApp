@@ -2,6 +2,13 @@
 
 The newest version is at the top. The number is the extension's version (`extension/manifest.json`) and is a git tag.
 
+## 0.16.1 (2026-12-27)
+- Each question to the AI starts about a third of a second sooner (measured on one PC): no detour through "localhost",
+  and the security setup is made once instead of every time.
+- The AI wakes up when you start typing, not when you press Enter, if no other model is using the graphics card.
+- The second look at translations no longer pushes another program's model out of the graphics card.
+- Messages that arrive while a reply is being written are translated even when that reply is not sent.
+
 ## 0.16.0 (2026-12-22)
 - A message you already wrote in the chat's language is sent as it is. When it isn't sure, it still translates.
 

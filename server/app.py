@@ -57,6 +57,11 @@ async def health():
     return await t.health()
 
 
+@app.post("/wake")
+async def wake():
+    return {"woken": await t.wake()}
+
+
 @app.post("/incoming")
 async def incoming(body: In):
     r = await t.to_english(body.text, [m.model_dump() for m in body.context])

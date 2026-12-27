@@ -264,6 +264,16 @@
     if (!sending && boxText(c)) translateAndSend(c, (c.innerText || "").trim());
   }, true);
 
+  // The AI falls asleep after half an hour. Wake it when you start typing, not when you press Enter.
+  let woken = 0;
+  addEventListener("input", e => {
+    if (!state.on || Date.now() - woken < 60000) return;
+    const c = composer();
+    if (!c || !c.contains(e.target)) return;
+    woken = Date.now();
+    ask("/wake", {});
+  }, true);
+
   function selectAllIn(c) {
     const range = document.createRange();
     range.selectNodeContents(c);
@@ -313,6 +323,7 @@
     status(`Writing it in ${to}…`);
     const r = await ask("/reply", {text: en, style: state.style, lang: to, context: chatContext()});
     sending = false;
+    setTimeout(pump, 300); // messages that came in meanwhile
     if (!state.on) return; // T was turned off while waiting: leave the box alone
     if (chatName() !== chat || composer() !== c) return status(MOVED);
     if (!r || !r.text) {

@@ -1,5 +1,5 @@
 // Talks to the Inferni Translator server on this PC. Nothing goes anywhere else.
-const BASE = "http://localhost:8778";
+const BASE = "http://127.0.0.1:8778";
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   const opts = msg.body
