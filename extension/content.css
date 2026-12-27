@@ -1,12 +1,12 @@
 .inferni-en {
-  margin-top: 4px; padding: 4px 8px; border-left: 2px solid #e8631c; border-radius: 4px;
+  margin-top: 4px; padding: 4px 8px; border-left: 2px solid #ff6b35; border-radius: 4px;
   background: rgba(232, 99, 28, .08); color: inherit; font-size: 13.5px; line-height: 1.35;
   white-space: pre-wrap; opacity: .92;
 }
 .inferni-en.wait { opacity: .5; font-style: italic; }
 #inferni-btn {
   position: fixed; right: 88px; bottom: 74px; z-index: 9999; width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid #e8631c; background: #1a0d06; color: #ffb37a; font: 600 14px system-ui; cursor: pointer;
+  border: 1px solid #ff6b35; background: #1a0d06; color: #ffb37a; font: 600 14px system-ui; cursor: pointer;
   box-shadow: 0 2px 10px rgba(0,0,0,.4);
 }
 #inferni-btn:hover { background: #2a140a; }
@@ -15,7 +15,7 @@
   background: #111; color: #eee; border: 1px solid #3a2116; border-radius: 14px; padding: 14px;
   font: 14px/1.4 system-ui; box-shadow: 0 8px 30px rgba(0,0,0,.5);
 }
-#inferni-panel h4 { margin: 0 0 6px; color: #e8631c; font-size: 14px; letter-spacing: .5px; }
+#inferni-panel h4 { margin: 0 0 6px; color: #ff6b35; font-size: 14px; letter-spacing: .5px; }
 #inferni-panel .muted { color: #9a9a9a; font-size: 12.5px; }
 #inferni-panel .pl { font-size: 15.5px; margin: 8px 0 4px; white-space: pre-wrap; }
 #inferni-panel .back { color: #bbb; font-size: 13px; white-space: pre-wrap; }
@@ -29,4 +29,4 @@
   font: inherit; font-size: 13px; cursor: pointer;
 }
 #inferni-panel button.main { background: #c7520f; border-color: #c7520f; color: #fff; }
-#inferni-panel button.on { border-color: #e8631c; color: #ffb37a; }
+#inferni-panel button.on { border-color: #ff6b35; color: #ffb37a; }
