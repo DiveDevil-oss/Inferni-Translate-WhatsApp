@@ -121,5 +121,7 @@ then press reload ↻ on the extension in `chrome://extensions`.
 - Next: voice notes. Polish voice notes transcribed on this PC with Whisper and shown in English.
 - Rules: never change WhatsApp's page, never send without you pressing Enter or tapping, local AI only.
 
+
+Version: 0.16.1
 ## Licence
 MIT, see [LICENSE](LICENSE). Use it, change it and share it.
